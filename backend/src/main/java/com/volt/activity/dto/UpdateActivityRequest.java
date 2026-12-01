@@ -3,7 +3,10 @@ package com.volt.activity.dto;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.volt.activity.ActivityType;
+import com.volt.common.Visibility;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -45,6 +48,17 @@ public class UpdateActivityRequest {
 
     @Valid
     private List<@Valid ActivityLapRequest> laps;
+
+    @Min(1) @Max(10)
+    private Integer rpe;
+
+    private Visibility visibility;
+
+    @JsonIgnore
+    private boolean rpeSet;
+
+    @JsonIgnore
+    private boolean visibilitySet;
 
     @JsonIgnore
     private boolean titleSet;
@@ -98,6 +112,8 @@ public class UpdateActivityRequest {
     public String getNotes() { return notes; }
     public ActivityRouteRequest getRoute() { return route; }
     public List<ActivityLapRequest> getLaps() { return laps; }
+    public Integer getRpe() { return rpe; }
+    public Visibility getVisibility() { return visibility; }
 
     public boolean isTitleSet() { return titleSet; }
     public boolean isTypeSet() { return typeSet; }
@@ -112,6 +128,8 @@ public class UpdateActivityRequest {
     public boolean isNotesSet() { return notesSet; }
     public boolean isRouteSet() { return routeSet; }
     public boolean isLapsSet() { return lapsSet; }
+    public boolean isRpeSet() { return rpeSet; }
+    public boolean isVisibilitySet() { return visibilitySet; }
 
     @JsonSetter("title")
     public void setTitle(String title) {
@@ -189,5 +207,17 @@ public class UpdateActivityRequest {
     public void setLaps(List<ActivityLapRequest> laps) {
         this.laps = laps;
         this.lapsSet = true;
+    }
+
+    @JsonSetter("rpe")
+    public void setRpe(Integer rpe) {
+        this.rpe = rpe;
+        this.rpeSet = true;
+    }
+
+    @JsonSetter("visibility")
+    public void setVisibility(Visibility visibility) {
+        this.visibility = visibility;
+        this.visibilitySet = true;
     }
 }

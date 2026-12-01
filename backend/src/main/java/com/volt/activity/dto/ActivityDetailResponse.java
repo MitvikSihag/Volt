@@ -1,7 +1,9 @@
 package com.volt.activity.dto;
 
 import com.volt.activity.Activity;
+import com.volt.activity.ActivitySource;
 import com.volt.activity.ActivityType;
+import com.volt.common.Visibility;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,6 +22,9 @@ public record ActivityDetailResponse(
         Integer maxHeartRate,
         Integer calories,
         String notes,
+        Integer rpe,
+        Visibility visibility,
+        ActivitySource source,
         ActivityRouteResponse route,
         List<ActivityLapResponse> laps,
         Instant createdAt,
@@ -39,6 +44,9 @@ public record ActivityDetailResponse(
                 activity.getMaxHeartRate(),
                 activity.getCalories(),
                 activity.getNotes(),
+                activity.getRpe(),
+                activity.getVisibility(),
+                activity.getSource(),
                 activity.getRoute() != null ? ActivityRouteResponse.from(activity.getRoute()) : null,
                 activity.getLaps().stream().map(ActivityLapResponse::from).toList(),
                 activity.getCreatedAt(),

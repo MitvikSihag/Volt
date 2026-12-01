@@ -576,6 +576,7 @@ export interface components {
             /** Format: int32 */
             rpe?: number;
             exercises?: components["schemas"]["CreateWorkoutExerciseRequest"][];
+            clientId?: string;
         };
         CreateWorkoutSetRequest: {
             /** @enum {string} */
@@ -770,6 +771,13 @@ export interface components {
             notes?: string;
             route?: components["schemas"]["ActivityRouteRequest"];
             laps?: components["schemas"]["ActivityLapRequest"][];
+            /** Format: int32 */
+            rpe?: number;
+            /** @enum {string} */
+            visibility?: "EVERYONE" | "FRIENDS" | "ONLY_ME";
+            /** @enum {string} */
+            source?: "GPS" | "MANUAL" | "IMPORT";
+            clientId?: string;
         };
         ActivityDetailResponse: {
             /** Format: uuid */
@@ -794,6 +802,12 @@ export interface components {
             /** Format: int32 */
             calories?: number;
             notes?: string;
+            /** Format: int32 */
+            rpe?: number;
+            /** @enum {string} */
+            visibility?: "EVERYONE" | "FRIENDS" | "ONLY_ME";
+            /** @enum {string} */
+            source?: "GPS" | "MANUAL" | "IMPORT";
             route?: components["schemas"]["ActivityRouteResponse"];
             laps?: components["schemas"]["ActivityLapResponse"][];
             /** Format: date-time */
@@ -860,6 +874,10 @@ export interface components {
             notes?: string;
             route?: components["schemas"]["ActivityRouteRequest"];
             laps?: components["schemas"]["ActivityLapRequest"][];
+            /** Format: int32 */
+            rpe?: number;
+            /** @enum {string} */
+            visibility?: "EVERYONE" | "FRIENDS" | "ONLY_ME";
         };
         PageResponseWorkoutResponse: {
             content?: components["schemas"]["WorkoutResponse"][];
@@ -2011,7 +2029,9 @@ export interface operations {
     };
     get: {
         parameters: {
-            query?: never;
+            query?: {
+                tz?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

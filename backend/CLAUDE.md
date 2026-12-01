@@ -37,12 +37,12 @@ yet.
 |---|---|
 | `User` | Profile, goals, body stats; optional `google_sub`, nullable `password_hash` for Google-only accounts |
 | `Exercise` | Library entry (name, muscle groups, equipment, measurement type); system or user-created |
-| `Workout` | A strength session (belongs to User, has many WorkoutExercises); optional session `rpe` 1–10 |
+| `Workout` | A strength session (belongs to User, has many WorkoutExercises); optional session `rpe` 1–10; `clientId` from the app |
 | `WorkoutExercise` | An ordered exercise entry within a workout, containing WorkoutSets |
 | `WorkoutSet` | One set in a workout exercise (reps, weight, set type) |
 | `Routine` | Reusable strength-workout template |
 | `PersonalRecord` | Tracked strength record for a user and exercise |
-| `Activity` | A cardio session (run/ride/hike) with GPS route and laps |
+| `Activity` | A cardio session (run/ride/hike) with GPS route and laps; `rpe` 1–10, `visibility`, `source` (GPS / MANUAL / IMPORT, MANUAL when absent), `clientId` |
 | `Route` | GPS polyline + elevation profile for an Activity |
 | `Lap` | A timed/distance split within an Activity |
 | `RefreshToken` | Rotating auth token; unlike other entities, does not extend `BaseEntity` |
@@ -71,7 +71,10 @@ settings. No phase tags exist yet.
 - DTOs are separate from JPA entities — never expose entities directly in API responses
 - Validation via `jakarta.validation` annotations on request DTOs
 - `@ControllerAdvice` for global exception handling
-- All timestamps stored as `Instant` in UTC
+- All timestamps stored as `Instant` in UTC; day and week boundaries use the caller's IANA zone
+  (`?tz=` on `/api/dashboard`, UTC when absent)
+- Creates the app may retry (workouts, activities) take a client-chosen `clientId`, unique per
+  user; a replay returns the stored row instead of inserting a copy
 - Soft deletes where applicable (deleted_at column, not hard delete)
 - REST conventions: `GET` reads, `POST` creates, `PUT` full updates, `PATCH` partial updates, `DELETE` removes
 

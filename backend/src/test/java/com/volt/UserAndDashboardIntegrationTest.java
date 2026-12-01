@@ -5,7 +5,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -73,5 +76,32 @@ class UserAndDashboardIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"));
+    }
+
+    @Test
+    void dashboardCutsDaysInTheRequestedTimeZone() throws Exception {
+        AuthTokens alice = register("tzathlete");
+        User user = findUser("tzathlete");
+        // Noon UTC two days ago is 02:00 the next calendar day on Kiritimati (UTC+14).
+        LocalDate utcDay = LocalDate.now(ZoneOffset.UTC).minusDays(2);
+        Instant noonUtc = utcDay.atTime(12, 0).toInstant(ZoneOffset.UTC);
+        createWorkoutEntity(user, systemExercise, noonUtc, noonUtc.plusSeconds(3600), 5, 100.0);
+
+        mockMvc.perform(get("/api/dashboard")
+                        .param("tz", "Pacific/Kiritimati")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chartData[?(@.date == '" + utcDay.plusDays(1) + "')].volumeKg", contains(500.0)))
+                .andExpect(jsonPath("$.chartData[?(@.date == '" + utcDay + "')].volumeKg", contains(0.0)));
+    }
+
+    @Test
+    void dashboardRejectsAnUnknownTimeZone() throws Exception {
+        AuthTokens alice = register("badtzathlete");
+
+        mockMvc.perform(get("/api/dashboard")
+                        .param("tz", "Mars/Olympus_Mons")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken())))
+                .andExpect(status().isBadRequest());
     }
 }

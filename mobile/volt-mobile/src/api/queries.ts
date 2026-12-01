@@ -7,7 +7,9 @@ export type S = components['schemas'];
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => unwrap(api.GET('/api/users/me')) });
 export const useExercises = (q = '') => useQuery({ queryKey: ['exercises', q], queryFn: () => unwrap(api.GET('/api/exercises', { params: { query: q ? { q } : {} } })) });
 export const useRoutines = () => useQuery({ queryKey: ['routines'], queryFn: () => unwrap(api.GET('/api/routines')) });
-export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: () => unwrap(api.GET('/api/dashboard')) });
+// The server cuts days and weeks in the phone's own time zone.
+const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: () => unwrap(api.GET('/api/dashboard', { params: { query: { tz: tz() } } })) });
 export const useLastSets = (exerciseIds: string[]) => useQuery({
   queryKey: ['last-sets', exerciseIds], enabled: exerciseIds.length > 0,
   queryFn: () => unwrap(api.GET('/api/workouts/last-sets', { params: { query: { exerciseIds } } })),

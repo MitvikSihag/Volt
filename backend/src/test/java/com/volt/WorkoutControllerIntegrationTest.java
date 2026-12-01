@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -216,5 +217,64 @@ class WorkoutControllerIntegrationTest extends AbstractIntegrationTest {
                         ))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"));
+    }
+
+    @Test
+    void replayingASaveWithTheSameClientIdReturnsTheFirstWorkout() throws Exception {
+        AuthTokens alice = register("replayalice");
+        String payload = json(Map.of(
+                "clientId", "session-1",
+                "title", "Pull Day",
+                "startedAt", "2026-05-10T06:00:00Z",
+                "completedAt", "2026-05-10T07:00:00Z",
+                "exercises", List.of(Map.of(
+                        "exerciseId", systemExercise.getId(),
+                        "sets", List.of(Map.of("reps", 5, "weightKg", 100.0))
+                ))
+        ));
+
+        String firstId = readBody(mockMvc.perform(post("/api/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+
+        mockMvc.perform(post("/api/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(firstId));
+
+        mockMvc.perform(get("/api/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
+    }
+
+    @Test
+    void anotherAthleteReusingAClientIdGetsTheirOwnWorkout() throws Exception {
+        AuthTokens alice = register("clientidalice");
+        AuthTokens bob = register("clientidbob");
+        String payload = json(Map.of(
+                "clientId", "session-1",
+                "title", "Same client id",
+                "startedAt", "2026-05-10T06:00:00Z"
+        ));
+
+        String aliceId = readBody(mockMvc.perform(post("/api/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+
+        mockMvc.perform(post("/api/workouts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(bob.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(not(aliceId)));
     }
 }

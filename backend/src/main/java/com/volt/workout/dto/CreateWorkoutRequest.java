@@ -26,5 +26,8 @@ public record CreateWorkoutRequest(
         Integer rpe,
 
         @Valid
-        List<CreateWorkoutExerciseRequest> exercises
+        List<CreateWorkoutExerciseRequest> exercises,
+
+        @Size(max = 64)
+        String clientId
 ) {}

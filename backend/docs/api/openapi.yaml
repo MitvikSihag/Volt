@@ -944,6 +944,12 @@ paths:
       tags:
       - dashboard-controller
       operationId: get
+      parameters:
+      - name: tz
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
@@ -1217,6 +1223,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CreateWorkoutExerciseRequest"
+        clientId:
+          type: string
+          maxLength: 64
+          minLength: 0
       required:
       - startedAt
     CreateWorkoutSetRequest:
@@ -1662,6 +1672,27 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ActivityLapRequest"
+        rpe:
+          type: integer
+          format: int32
+          maximum: 10
+          minimum: 1
+        visibility:
+          type: string
+          enum:
+          - EVERYONE
+          - FRIENDS
+          - ONLY_ME
+        source:
+          type: string
+          enum:
+          - GPS
+          - MANUAL
+          - IMPORT
+        clientId:
+          type: string
+          maxLength: 64
+          minLength: 0
       required:
       - startedAt
       - type
@@ -1709,6 +1740,21 @@ components:
           format: int32
         notes:
           type: string
+        rpe:
+          type: integer
+          format: int32
+        visibility:
+          type: string
+          enum:
+          - EVERYONE
+          - FRIENDS
+          - ONLY_ME
+        source:
+          type: string
+          enum:
+          - GPS
+          - MANUAL
+          - IMPORT
         route:
           $ref: "#/components/schemas/ActivityRouteResponse"
         laps:
@@ -1843,6 +1889,17 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ActivityLapRequest"
+        rpe:
+          type: integer
+          format: int32
+          maximum: 10
+          minimum: 1
+        visibility:
+          type: string
+          enum:
+          - EVERYONE
+          - FRIENDS
+          - ONLY_ME
     PageResponseWorkoutResponse:
       type: object
       properties:

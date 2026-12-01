@@ -104,6 +104,7 @@ create table routine_exercises (
 create table workouts (
     id           uuid not null,
     user_id      uuid not null,
+    client_id    varchar(64),
     title        varchar(100),
     notes        varchar(1000),
     started_at   timestamp(6) with time zone not null,
@@ -112,7 +113,8 @@ create table workouts (
     created_at   timestamp(6) with time zone not null,
     updated_at   timestamp(6) with time zone not null,
     deleted_at   timestamp(6) with time zone,
-    primary key (id)
+    primary key (id),
+    constraint uq_workouts_user_client unique (user_id, client_id)
 );
 
 create table workout_exercises (
@@ -167,6 +169,7 @@ create table personal_records (
 create table activities (
     id                    uuid not null,
     user_id               uuid not null,
+    client_id             varchar(64),
     title                 varchar(100),
     type                  varchar(20) not null check (type in ('RUN','RIDE','HIKE','WALK','SWIM','ROW','OTHER')),
     started_at            timestamp(6) with time zone not null,
@@ -178,10 +181,14 @@ create table activities (
     max_heart_rate        integer,
     calories              integer,
     notes                 varchar(1000),
+    rpe                   integer check ((rpe>=1) and (rpe<=10)),
+    visibility            varchar(20) check (visibility in ('EVERYONE','FRIENDS','ONLY_ME')),
+    source                varchar(20) not null check (source in ('GPS','MANUAL','IMPORT')),
     created_at            timestamp(6) with time zone not null,
     updated_at            timestamp(6) with time zone not null,
     deleted_at            timestamp(6) with time zone,
-    primary key (id)
+    primary key (id),
+    constraint uq_activities_user_client unique (user_id, client_id)
 );
 
 create table routes (

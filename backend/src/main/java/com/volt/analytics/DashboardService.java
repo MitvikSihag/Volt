@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,13 +48,13 @@ public class DashboardService {
         this.clock = clock;
     }
 
-    public DashboardResponse get(String username) {
+    public DashboardResponse get(String username, ZoneId zone) {
         User user = userLookup.require(username);
 
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(clock.withZone(zone));
         LocalDate weekStart = today.minusDays(today.getDayOfWeek().getValue() - 1);
-        Instant weekStartInstant = weekStart.atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant fourteenDaysAgo = today.minusDays(13).atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant weekStartInstant = weekStart.atStartOfDay(zone).toInstant();
+        Instant fourteenDaysAgo = today.minusDays(13).atStartOfDay(zone).toInstant();
 
         List<Workout> weekWorkouts = workoutRepository
                 .findByUserAndStartedAtAfterAndDeletedAtIsNull(user, weekStartInstant);
@@ -72,14 +72,14 @@ public class DashboardService {
 
         Map<LocalDate, Double> volumeByDay = recentWorkouts.stream()
                 .collect(Collectors.groupingBy(
-                        w -> w.getStartedAt().atZone(ZoneOffset.UTC).toLocalDate(),
+                        w -> w.getStartedAt().atZone(zone).toLocalDate(),
                         Collectors.summingDouble(w -> w.getAllSets().stream()
                                 .mapToDouble(s -> TrainingMath.setVolumeKg(s.getReps(), s.getWeightKg())).sum())));
 
         Map<LocalDate, Double> distanceByDay = recentActivities.stream()
                 .filter(a -> a.getDistanceMeters() != null)
                 .collect(Collectors.groupingBy(
-                        a -> a.getStartedAt().atZone(ZoneOffset.UTC).toLocalDate(),
+                        a -> a.getStartedAt().atZone(zone).toLocalDate(),
                         Collectors.summingDouble(a -> a.getDistanceMeters() / 1000.0)));
 
         List<DashboardResponse.ChartPoint> chartData = new ArrayList<>();

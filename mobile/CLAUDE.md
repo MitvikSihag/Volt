@@ -84,7 +84,10 @@ volt-mobile/
 ## Offline model (slice 1)
 Logging a set never touches the network. The session lives in the persisted store; Save maps
 it to one nested `POST /api/workouts`. A failed save leaves the session `unsaved` and Today
-shows a retry row. A session is never lost.
+shows a retry row. A session is never lost, and never saved twice: every save sends a
+`clientId` (the session id; `run-<startedAt>` for recordings), and the server answers a replay
+with the row it already stored. The dashboard is fetched with the phone's IANA zone (`?tz=`) so
+days and weeks start where the athlete's do.
 
 ## Product constraints that shape the code
 - Logging speed is sacred: ≤2 taps per set, previous-session prefill, one action in the thumb zone.
@@ -106,7 +109,8 @@ Muscle figure: `design-screens/body-map/volt-body-map.svg` (locked; recolor via 
 1. Load and rating endpoints (Today's 842 and split baseline, Summary's load-earned and rating delta).
 2. Events entity (race countdown on Today — currently from the local onboarding goal).
 3. Plan / week entity (Today's session preview and the Plan tab — currently the local seeded week).
-4. Activity visibility + share defaults (currently local settings).
+4. Share defaults and the default-visibility setting (local). Each saved activity already
+   carries its own `visibility`, `rpe` and `source`.
 5. Social phase (Feed, Rivals, Friends, Challenges).
 6. Apple sign-in (App Store rule: required alongside Google before submission). Same seam as
    Google: nullable `apple_sub`, `POST /api/auth/apple`, `expo-apple-authentication` button.
