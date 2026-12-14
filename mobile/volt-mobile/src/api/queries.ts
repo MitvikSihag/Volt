@@ -7,7 +7,9 @@ export type S = components['schemas'];
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => unwrap(api.GET('/api/users/me')) });
 export const useExercises = (q = '') => useQuery({ queryKey: ['exercises', q], queryFn: () => unwrap(api.GET('/api/exercises', { params: { query: q ? { q } : {} } })) });
 export const useRoutines = () => useQuery({ queryKey: ['routines'], queryFn: () => unwrap(api.GET('/api/routines')) });
-export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: () => unwrap(api.GET('/api/dashboard')) });
+// The server cuts days and weeks in the phone's own time zone.
+const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: () => unwrap(api.GET('/api/dashboard', { params: { query: { tz: tz() } } })) });
 export const useLastSets = (exerciseIds: string[]) => useQuery({
   queryKey: ['last-sets', exerciseIds], enabled: exerciseIds.length > 0,
   queryFn: () => unwrap(api.GET('/api/workouts/last-sets', { params: { query: { exerciseIds } } })),
@@ -52,5 +54,14 @@ export function useSaveActivity() {
   return useMutation({
     mutationFn: (body: S['CreateActivityRequest']) => unwrap(api.POST('/api/activities', { body })),
     onSuccess: () => { for (const k of ['dashboard', 'activities', 'stats']) void qc.invalidateQueries({ queryKey: [k] }); },
+  });
+}
+
+export const useResendVerification = () => useMutation({ mutationFn: () => unwrap(api.POST('/api/auth/verify/request')) });
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (password?: string) => unwrap(api.DELETE('/api/users/me', { body: password ? { password } : {} })),
+    onSuccess: () => qc.clear(),
   });
 }

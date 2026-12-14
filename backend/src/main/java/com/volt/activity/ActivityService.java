@@ -47,8 +47,16 @@ public class ActivityService {
         validateActivityState(request.startedAt(), request.completedAt(),
                 request.averageHeartRate(), request.maxHeartRate());
 
+        User user = userLookup.require(username);
+        // Same replay rule as workouts: a retried save returns the stored row.
+        if (request.clientId() != null) {
+            var replay = activityRepository.findByUserAndClientId(user, request.clientId());
+            if (replay.isPresent()) return ActivityDetailResponse.from(replay.get());
+        }
+
         Activity activity = new Activity();
-        activity.setUser(userLookup.require(username));
+        activity.setUser(user);
+        activity.setClientId(request.clientId());
         activity.setTitle(request.title());
         activity.setType(request.type());
         activity.setStartedAt(request.startedAt());
@@ -60,6 +68,9 @@ public class ActivityService {
         activity.setMaxHeartRate(request.maxHeartRate());
         activity.setCalories(request.calories());
         activity.setNotes(request.notes());
+        activity.setRpe(request.rpe());
+        activity.setVisibility(request.visibility());
+        if (request.source() != null) activity.setSource(request.source());
 
         replaceRoute(activity, request.route());
         replaceLaps(activity, request.laps());
@@ -112,6 +123,8 @@ public class ActivityService {
         if (request.isMaxHeartRateSet()) activity.setMaxHeartRate(request.getMaxHeartRate());
         if (request.isCaloriesSet()) activity.setCalories(request.getCalories());
         if (request.isNotesSet()) activity.setNotes(request.getNotes());
+        if (request.isRpeSet()) activity.setRpe(request.getRpe());
+        if (request.isVisibilitySet()) activity.setVisibility(request.getVisibility());
         if (request.isRouteSet()) replaceRoute(activity, request.getRoute());
         if (request.isLapsSet()) replaceLaps(activity, request.getLaps());
 

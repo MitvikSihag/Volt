@@ -24,5 +24,8 @@ public interface WorkoutRepository extends JpaRepository<Workout, UUID> {
 
     Optional<Workout> findByIdAndDeletedAtIsNull(UUID id);
 
+    /** Deleted rows included: a replay of a deleted session must not insert a second copy. */
+    Optional<Workout> findByUserAndClientId(User user, String clientId);
+
     List<Workout> findByUserAndStartedAtAfterAndDeletedAtIsNull(User user, Instant after);
 }

@@ -7,7 +7,7 @@ export function toRequest(s: Session): CreateWorkoutRequest {
   if (!s.finish) throw new Error('session not finished');
   const notes = s.finish.note.trim() || undefined;
   return {
-    title: s.title, notes, rpe: s.finish.rpe, startedAt: s.startedAt, completedAt: s.finish.completedAt,
+    clientId: s.id, title: s.title, notes, rpe: s.finish.rpe, startedAt: s.startedAt, completedAt: s.finish.completedAt,
     exercises: s.exercises.filter((e) => e.logged.length > 0).map((e) => ({
       exerciseId: e.exerciseId, restSeconds: e.restSeconds,
       sets: e.logged.map((l) => ({

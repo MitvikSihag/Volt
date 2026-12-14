@@ -268,4 +268,94 @@ class ActivityControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].id").value(kept.getId().toString()));
     }
+
+    @Test
+    void replayingAnActivitySaveWithTheSameClientIdReturnsTheFirstActivity() throws Exception {
+        AuthTokens alice = register("replayrunner");
+        String payload = json(Map.of(
+                "clientId", "run-2026-05-10T06:00:00Z",
+                "type", "RUN",
+                "startedAt", "2026-05-10T06:00:00Z",
+                "distanceMeters", 5000.0
+        ));
+
+        String firstId = readBody(mockMvc.perform(post("/api/activities")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+
+        mockMvc.perform(post("/api/activities")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(firstId));
+
+        mockMvc.perform(get("/api/activities")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
+    }
+
+    @Test
+    void activityKeepsEffortVisibilityAndSourceAndTheyStayEditable() throws Exception {
+        AuthTokens alice = register("effortrunner");
+
+        String id = readBody(mockMvc.perform(post("/api/activities")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of(
+                                "type", "RUN",
+                                "startedAt", "2026-05-10T06:00:00Z",
+                                "rpe", 7,
+                                "visibility", "FRIENDS",
+                                "source", "GPS"
+                        ))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rpe").value(7))
+                .andExpect(jsonPath("$.visibility").value("FRIENDS"))
+                .andExpect(jsonPath("$.source").value("GPS"))
+                .andReturn()).get("id").asText();
+
+        mockMvc.perform(patch("/api/activities/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("rpe", 8, "visibility", "ONLY_ME"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rpe").value(8))
+                .andExpect(jsonPath("$.visibility").value("ONLY_ME"))
+                .andExpect(jsonPath("$.source").value("GPS"));
+
+        mockMvc.perform(patch("/api/activities/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("rpe", 0))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void activityWithoutASourceIsRecordedAsManual() throws Exception {
+        AuthTokens alice = register("manualwalker");
+
+        mockMvc.perform(post("/api/activities")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("type", "WALK", "startedAt", "2026-05-10T06:00:00Z"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.source").value("MANUAL"));
+    }
+
+    @Test
+    void activityRpeAboveTenIsRejected() throws Exception {
+        AuthTokens alice = register("rpe11runner");
+
+        mockMvc.perform(post("/api/activities")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(alice.accessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("type", "RUN", "startedAt", "2026-05-10T06:00:00Z", "rpe", 11))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed"));
+    }
 }

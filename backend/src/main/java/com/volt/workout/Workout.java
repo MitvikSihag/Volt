@@ -14,6 +14,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -25,10 +28,11 @@ import java.util.List;
 @Table(name = "workouts", indexes = {
         @Index(name = "idx_workouts_user_id", columnList = "user_id"),
         @Index(name = "idx_workouts_started_at", columnList = "started_at")
-})
+}, uniqueConstraints = @UniqueConstraint(name = "uq_workouts_user_client", columnNames = {"user_id", "client_id"}))
 public class Workout extends BaseEntity {
 
     @NotNull
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -51,6 +55,11 @@ public class Workout extends BaseEntity {
     @Column
     private Integer rpe;
 
+    /** The app's session id, so a retried save returns this row instead of a copy. */
+    @Size(max = 64)
+    @Column(length = 64)
+    private String clientId;
+
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<WorkoutExercise> exercises = new ArrayList<>();
@@ -69,6 +78,9 @@ public class Workout extends BaseEntity {
 
     public Integer getRpe() { return rpe; }
     public void setRpe(Integer rpe) { this.rpe = rpe; }
+
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
     public Instant getCompletedAt() { return completedAt; }
     public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
 

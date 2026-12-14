@@ -29,9 +29,11 @@ export default function SaveRun() {
     const laps = splits(run.points).filter((s) => s.complete).map((s) => ({ distanceMeters: s.distanceMeters, durationSeconds: Math.round(s.durationSeconds), averagePaceMinPerKm: Math.round((s.pace / 60) * 100) / 100 }));
     try {
       await save.mutateAsync({
+        // The recording's start time identifies it, so a retried save returns the stored activity.
+        clientId: run.startedAt ? `run-${run.startedAt}` : undefined, source: 'GPS', rpe, visibility: settings.visibility,
         title, type: 'RUN', startedAt: started.toISOString(), completedAt: new Date().toISOString(),
         durationSeconds: Math.round(elapsed / 1000), distanceMeters: Math.round(distance), elevationGainMeters: Math.round(gain),
-        notes: [`RPE ${rpe}`, note.trim()].filter(Boolean).join(' · '),
+        notes: note.trim() || undefined,
         route: trimmed.length > 1 ? { encodedPolyline: encodePolyline(trimmed) } : undefined, laps,
       });
       run.reset();

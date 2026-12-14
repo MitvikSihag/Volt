@@ -15,6 +15,11 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import com.volt.common.Visibility;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -27,10 +32,11 @@ import java.util.List;
 @Table(name = "activities", indexes = {
         @Index(name = "idx_activities_user_id", columnList = "user_id"),
         @Index(name = "idx_activities_started_at", columnList = "started_at")
-})
+}, uniqueConstraints = @UniqueConstraint(name = "uq_activities_user_client", columnNames = {"user_id", "client_id"}))
 public class Activity extends BaseEntity {
 
     @NotNull
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -72,6 +78,23 @@ public class Activity extends BaseEntity {
     @Size(max = 1000)
     @Column(length = 1000)
     private String notes;
+
+    @Min(1) @Max(10)
+    @Column
+    private Integer rpe;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Visibility visibility;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ActivitySource source = ActivitySource.MANUAL;
+
+    /** Chosen by the app per recording, so a retried save returns this row instead of a copy. */
+    @Size(max = 64)
+    @Column(length = 64)
+    private String clientId;
 
     @OneToOne(mappedBy = "activity", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Route route;
@@ -115,6 +138,18 @@ public class Activity extends BaseEntity {
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    public Integer getRpe() { return rpe; }
+    public void setRpe(Integer rpe) { this.rpe = rpe; }
+
+    public Visibility getVisibility() { return visibility; }
+    public void setVisibility(Visibility visibility) { this.visibility = visibility; }
+
+    public ActivitySource getSource() { return source; }
+    public void setSource(ActivitySource source) { this.source = source; }
+
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
 
     public Route getRoute() { return route; }
     public void setRoute(Route route) { this.route = route; }

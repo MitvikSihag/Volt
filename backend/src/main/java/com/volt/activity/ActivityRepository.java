@@ -26,5 +26,8 @@ public interface ActivityRepository extends JpaRepository<Activity, UUID> {
 
     Optional<Activity> findByIdAndDeletedAtIsNull(UUID id);
 
+    /** Deleted rows included: a replay of a deleted recording must not insert a second copy. */
+    Optional<Activity> findByUserAndClientId(User user, String clientId);
+
     List<Activity> findByUserAndStartedAtAfterAndDeletedAtIsNull(User user, Instant after);
 }

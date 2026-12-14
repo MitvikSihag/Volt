@@ -7,10 +7,10 @@ const base = startSession({ id: 's', title: 'Posterior chain', exercises: [
   { exerciseId: 'e2', name: 'Skipped', muscle: 'CORE', bodyweight: false, restSeconds: 60, planned: [] },
 ], now });
 
-test('maps only exercises with logged sets; session RPE is its own field', () => {
+test('maps only exercises with logged sets; session RPE is its own field; the session id makes retries idempotent', () => {
   const s = finishSession(logSet(base, now), { rpe: 8, note: 'hard', now: '2026-09-21T11:00:00.000Z' });
   expect(toRequest(s)).toEqual({
-    title: 'Posterior chain', notes: 'hard', rpe: 8, startedAt: now, completedAt: '2026-09-21T11:00:00.000Z',
+    clientId: 's', title: 'Posterior chain', notes: 'hard', rpe: 8, startedAt: now, completedAt: '2026-09-21T11:00:00.000Z',
     exercises: [{ exerciseId: 'e1', restSeconds: 120, sets: [{ setType: 'NORMAL', reps: 4, weightKg: 147.5, completedAt: now }] }],
   });
 });

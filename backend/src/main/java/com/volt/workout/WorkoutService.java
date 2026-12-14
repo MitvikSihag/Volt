@@ -50,9 +50,16 @@ public class WorkoutService {
     public WorkoutResponse create(String username, CreateWorkoutRequest request) {
         User user = userLookup.require(username);
         validateWorkoutTimes(request.startedAt(), request.completedAt());
+        // A retry after a lost response gets the stored row back instead of a second workout.
+        // ponytail: two replays in flight at once race to the unique key; the loser 500s and its retry lands here.
+        if (request.clientId() != null) {
+            var replay = workoutRepository.findByUserAndClientId(user, request.clientId());
+            if (replay.isPresent()) return WorkoutResponse.from(replay.get());
+        }
 
         Workout workout = new Workout();
         workout.setUser(user);
+        workout.setClientId(request.clientId());
         workout.setTitle(request.title());
         workout.setNotes(request.notes());
         workout.setStartedAt(request.startedAt());
