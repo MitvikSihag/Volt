@@ -17,6 +17,10 @@ repositories {
     mavenCentral()
 }
 
+// Spring Boot 3.5.0 pins Testcontainers 1.21.0, which cannot talk to Docker Engine 29 (the
+// engine on GitHub's runners now), so FlywayPostgresIntegrationTest sees "no Docker" in CI.
+extra["testcontainers.version"] = "1.21.4"
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
